@@ -6,6 +6,7 @@ import { FRIENDS, loadPortraits, portraitUrl } from './friends';
 import { icon, directionIcon } from './icons';
 import { preloadCelebration, victoryCelebration } from './celebration';
 import './features.css';
+import { awardGamePoints, mountPointsPanel } from './points';
 import { album, betterResult, challengeCode, challengeLevel, dailyChallenge, dayKey, parseChallenge, randomSeed, validChallenge, validResult, type AlbumStats, type Challenge, type Result } from './activities';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -46,6 +47,7 @@ let selected = -1, busy = true, tool = '', modal = '', hint: number[] = [], hint
 let gesture: { index: number; x: number; y: number; pointer: number } | null = null;
 let audio: AudioContext | undefined;
 let terminal = false;
+let pointsRunId = crypto.randomUUID();
 const app = $('#app');
 
 app.innerHTML = `
@@ -80,6 +82,7 @@ app.innerHTML = `
   </main>
   <footer><span>RAIL POP</span><i></i> 让每一次消除，都成为小小的治愈。<span class="footer-right">和伙伴一起 · 快乐到站 ${icon('train')}</span></footer>
   <div id="toast" class="toast" role="status"></div><div id="modal-root"></div>`;
+mountPointsPanel('xiaoxiaole');
 
 function persist() {
   if (!busy) { save.current = terminal ? undefined : game.serialize(); save.mode = !terminal && mode ? mode : undefined; }
@@ -271,6 +274,7 @@ function helpDialog() {
   openDialog(`<div class="modal-eyebrow">A LITTLE GUIDE TO HAPPINESS</div><h2>快乐，其实很简单。</h2><p class="modal-subtitle">鼠标点击两格，或在手机上轻轻滑动。</p><div class="help-list"><div><span>✦</span><section><h3>救伙伴、乘列车，收集新故事</h3><p>第5站起，箱子所在格或相邻格消除一次就松动一层，两次救出伙伴；箱子左下小头像表示这一格的匹配角色。第8站起每消除36个伙伴列车发车，交替送熊炸弹、清除一行。点心和星星覆盖在棋格上，消除该格即可收集。雨天的水洼与冰块规则相同。3/5/8连消触发不同现成熊表情。每日与好友挑战不使用道具、不影响主线进度。</p></section></div><div><span>01</span><section><h3>交换相邻伙伴，三个相同就消除</h3><p>横向或纵向连成一线即可。无效交换会复原，不消耗步数。消除后会自动掉落，并触发连消。</p></section></div><div><span>02</span><section><h3>多连一点，惊喜多一点</h3><p>四连生成直线特效；L/T 型生成熊熊炸弹；五连生成彩虹特效。直线清整行或整列，熊熊炸弹清周围 3×3，可与其他特效连锁。炸弹左下小头像是它的匹配角色，跟同色同角色消除即可触发；彩虹与任意伙伴交换清同色。</p></section></div><div><span>03</span><section><h3>让两个特效碰个面</h3><p>两个直线组成十字；直线 + 爆炸清三行三列；双爆炸清 5×5；彩虹 + 特效让同色伙伴都带特效；双彩虹全盘消除。</p></section></div><div><span>04</span><section><h3>在步数用完前，完成本站目标</h3><p>目标可能是收集伙伴、获得分数或融化冰块。冰上的伙伴被消除，冰块就会减少一层。木锤和魔法棒不耗步数，提示永久免费。</p></section></div><div><span>⌨</span><section><h3>键盘也能出发</h3><p>Tab 选择棋子，方向键移动焦点，Enter 选中；Shift + 方向键交换相邻伙伴。Esc 取消道具或关闭窗口。进度会自动保存在当前浏览器。Joke Bear的不同造型是独立棋子，普通熊、雨衣熊、睡衣熊、忍者熊不能混消。</p></section></div></div><button class="primary-button" data-action="close">知道啦，出发 ${icon('arrow')}</button>`, 'help');
 }
 function startLevel(id: number) {
+  pointsRunId = crypto.randomUUID();
   mode = null; save.campaign = undefined; game = new Game(LEVELS[id - 1], undefined, randomSeed()); terminal = false; busy = false; selected = -1; tool = ''; hint = []; modal = '';
   $('#modal-root').innerHTML = ''; $('#effects').innerHTML = ''; $('#board').classList.remove('using-tool');
   setStatus(game.level.subtitle);
@@ -279,6 +283,7 @@ function startLevel(id: number) {
 async function finish(won: boolean) {
   busy = true; terminal = true; clearHint(); await wait(300); busy = false;
   if (won) {
+    awardGamePoints('xiaoxiaole', pointsRunId);
     game.score += game.moves * 60;
     if (mode) { finishChallenge(); return; }
     const oldAlbum = album(save.records,save.stats).filter(s=>s.earned).length;
