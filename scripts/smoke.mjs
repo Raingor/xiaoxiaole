@@ -24,6 +24,13 @@ try {
   check('first station has one small collection goal', await page.locator('#goals > .goal-item').count() === 1);
   check('all portraits loaded', await page.locator('.tile img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)));
   check('desktop has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+  const smallContext = await browser.newContext({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  const smallPage = await smallContext.newPage();
+  smallPage.on('pageerror', e => errors.push(e.message));
+  await smallPage.goto(base); await smallPage.waitForSelector('#loading.loaded'); await smallPage.waitForTimeout(450);
+  check('320px mobile has no document or body overflow', await smallPage.evaluate(() => document.documentElement.clientWidth === 320 && document.documentElement.scrollWidth <= 320 && document.body.scrollWidth <= 320));
+  check('320px mobile hint button keeps at least 40px touch height and fits viewport', await smallPage.locator('.board-caption>button').evaluate(button => { const rect = button.getBoundingClientRect(); return rect.height >= 40 && rect.left >= 0 && rect.right <= innerWidth; }));
+  await smallContext.close();
   // Exercise the shared controls on a later, larger board to avoid clearing
   // the intentionally tiny first-station goal in a single move.
   const controlSave = await page.evaluate(async () => {

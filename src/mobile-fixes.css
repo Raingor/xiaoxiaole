@@ -1,0 +1,22 @@
+@media (max-width: 680px) {
+  body {
+    min-width: 0;
+  }
+
+  .main-content,
+  .game-layout,
+  .play-column,
+  .board-shell {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .main-content {
+    padding-inline: 12px;
+  }
+
+  .board-caption > button {
+    min-height: 40px;
+    padding-block: 8px;
+  }
+}

@@ -1,5 +1,6 @@
 import '@fontsource-variable/nunito';
 import './style.css';
+import './mobile-fixes.css';
 import { Game, LEVELS, adjacent, levelRoster, type Goal, type Wave } from './engine';
 import { FRIENDS, loadPortraits, portraitUrl } from './friends';
 import { icon, directionIcon } from './icons';
